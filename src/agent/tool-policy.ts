@@ -177,6 +177,20 @@ const HANDOFF_KEYWORDS: ReadonlyArray<readonly [HandoffReason, readonly string[]
       "agent",
       "real person",
       "someone else",
+      // How people actually ask, found in a workshop dry run: "speak to someone
+      // at the company", "connect me to Dave". Neither matched, so those calls
+      // were recorded as completed while the agent said "Let me connect you
+      // now" — invisible to the review loop.
+      "someone",
+      "person",
+      "speak to",
+      "speak with",
+      "talk to someone",
+      "connect me",
+      "put me through",
+      "manager",
+      "employee",
+      "staff",
     ],
   ],
 ];

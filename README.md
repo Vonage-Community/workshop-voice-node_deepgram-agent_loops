@@ -237,6 +237,7 @@ Call it and try these:
 | "Where is order SLOW123?" | Any ID starting with `SLOW` takes too long. You'll hear the fallback line, not a made-up answer |
 | "Where is order XYZ999?" | Not found. That's an answer, not a failure |
 | "There's a charge on my card I don't recognize" | Handed off as billing |
+| "Can you connect me to Dave? I think he works there" | Handed off as a request for a person. One call is enough for the review loop to propose a test, because a caller asking for a human is always worth a look |
 | Ask about two different orders | The second one hits the one-lookup-per-call limit |
 
 Call enough times and run `npm run review` again. Patterns you created will start showing up as questions.

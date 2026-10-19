@@ -124,6 +124,37 @@ describe("classifyHandoffReason", () => {
     expect(classifyHandoffReason("has my package shipped yet")).toBeNull();
   });
 
+  it("catches the ways people actually ask for a person", () => {
+    // The first two are verbatim from a workshop dry run. Neither matched
+    // the old keyword list, so both calls were recorded as `completed`
+    // while the agent was saying "Let me connect you now".
+    expect(
+      classifyHandoffReason(
+        "I don't have my order number, but I was hoping to speak to someone at the company.",
+      ),
+    ).toBe("unsupported");
+    expect(
+      classifyHandoffReason(
+        "Eight Sorry. I think I called the wrong number. Can you connect me to Dave? I think he works with you.",
+      ),
+    ).toBe("unsupported");
+    expect(classifyHandoffReason("I want to speak with a manager")).toBe("unsupported");
+    expect(classifyHandoffReason("is there a person I can talk to")).toBe("unsupported");
+    expect(classifyHandoffReason("put me through to an employee")).toBe("unsupported");
+    expect(classifyHandoffReason("can I talk to someone on your staff")).toBe("unsupported");
+  });
+
+  it("still treats ordinary order questions as in scope", () => {
+    for (const question of [
+      "Where is order A1001?",
+      "Can you check on my order",
+      "I'd like to know where my package is",
+      "What's the status of order B2002",
+    ]) {
+      expect(classifyHandoffReason(question)).toBeNull();
+    }
+  });
+
   it("stays consistent with isOutOfScope", () => {
     expect(isOutOfScope("refund please")).toBe(classifyHandoffReason("refund please") !== null);
     expect(isOutOfScope("track my order")).toBe(classifyHandoffReason("track my order") !== null);
