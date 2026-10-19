@@ -314,12 +314,20 @@
           ? `<span class="text-green-700 font-semibold">✓ ${run.passed}/${run.totalCases}</span>`
           : `<span class="text-red-700 font-semibold">✗ ${run.passed}/${run.totalCases}</span>`;
 
+        // Lead with what the caller said; the case id is for whoever needs to
+        // find it in the database. A test the loop proposed from call history
+        // gets a small "from calls" tag, so a run shows which tests a human
+        // wrote and which ones the callers did.
         const cases = (run.results ?? [])
           .map(
             (r) => `
-              <li class="flex items-start gap-2 py-1 border-t border-slate-100">
+              <li class="flex items-start gap-2 py-1.5 border-t border-slate-100">
                 <span class="${r.passed ? "text-green-600" : "text-red-600"} font-semibold">${r.passed ? "✓" : "✗"}</span>
-                <span class="font-mono text-xs text-slate-600 break-all">${esc(r.caseId)}</span>
+                <span class="min-w-0">
+                  <span class="text-slate-800">"${esc(r.input)}"</span>
+                  ${String(r.caseId).startsWith("proposal-") ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 text-[11px] font-medium">from calls</span>` : ""}
+                  <span class="block font-mono text-[11px] text-slate-400 break-all">${esc(r.caseId)}</span>
+                </span>
               </li>`,
           )
           .join("");

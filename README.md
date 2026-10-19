@@ -196,7 +196,7 @@ Click **Add to Suite** on one. It moves to **Decisions → Working as intended**
 npm run eval
 ```
 
-**You should see** one more test than before, all passing. You wrote four of those tests. The new one came from call history.
+**You should see** one more test than before, all passing. On the dashboard, under **Last Eval Runs**, the newest run shows one more pass than the run beneath it, and the test you just added is the last line, tagged **from calls**. You wrote the other four. That one came from call history.
 
 ### 10. Make a pattern of your own
 
