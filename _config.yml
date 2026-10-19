@@ -1,0 +1,17 @@
+# GitHub Pages publishes README.md as this site's home page. This file only
+# sets the title and keeps the code folders out of the published site.
+title: Build a Voice Agent That Tells You What to Fix
+description: A Vonage + Deepgram workshop
+exclude:
+  - loops
+  - src
+  - tests
+  - tasks
+  - data
+  - node_modules
+  - AGENTS.md
+  - CLAUDE.md
+  - package.json
+  - package-lock.json
+  - tsconfig.json
+  - vitest.config.ts

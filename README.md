@@ -82,8 +82,8 @@ Every step tells you what you should see. If you don't see it, check [Troublesho
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/Vonage-Community/voice-agent-loops-workshop.git
-cd voice-agent-loops-workshop
+git clone https://github.com/Vonage-Community/workshop-voice-node_deepgram-agent_loops.git
+cd workshop-voice-node_deepgram-agent_loops
 npm install
 ```
 
@@ -95,7 +95,7 @@ One install sets up both the agent and the loops.
 
 1. Open the [Vonage dashboard → Applications](https://dashboard.nexmo.com/applications) and click **Create a new application**.
 2. Give it a name, like `voice-agent-workshop`.
-3. Click **Generate public and private key**. A file called `private.key` downloads. Move it into the `voice-agent-loops-workshop` folder, keeping that exact name.
+3. Click **Generate public and private key**. A file called `private.key` downloads. Move it into the `workshop-voice-node_deepgram-agent_loops` folder, keeping that exact name.
 4. Turn on **Voice**. It asks for an Answer URL and an Event URL. Enter `https://example.com/answer` and `https://example.com/event`. This app sends its own URLs with every call, so these are never used.
 5. Create the application with the button at the bottom of the page, then copy the **Application ID**.
 
