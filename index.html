@@ -1,0 +1,685 @@
+<!doctype html>
+<!--
+  The workshop build guide, as published on GitHub Pages.
+
+  This page and README.md carry the same steps. The README is the plain
+  version people see on github.com; this is the designed one behind the QR
+  code. When a step changes, change both.
+
+  Brand: Vonage 2024 guidelines. Spezia is licensed and can't be loaded on a
+  public page, so type uses the guideline's documented web defaults
+  (Montserrat headlines, Roboto body, Roboto Mono eyebrows and CTAs). The
+  Vonage logo is a provided asset that must not be recreated: the header uses
+  that asset (assets/vonage-logo.png) unmodified.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Build a Voice Agent That Tells You What to Fix</title>
+<meta name="description" content="A hands-on Vonage + Deepgram build guide: a phone agent that calls you, then reads its own call history and asks you what to fix." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Roboto+Mono:wght@400;500&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    color-scheme: light;
+    /* Vonage primary */
+    --purple: #871fff;
+    --plum: #3d0049;
+    --magenta: #d6219c;
+    --raspberry: #9e1766;
+    /* Vonage secondary — cyan and peach appear in gradients only */
+    --cyan: #80c7f5;
+    --peach: #ffa68c;
+    /* Grays */
+    --gray-1: #e8eaee;
+    --gray-2: #d9dce3;
+    --gray-3: #c2c4cc;
+    --gray-4: #878a91;
+    --gray-5: #54575e;
+    --ink: #1f1d22;
+    --paper: #ffffff;
+    --wash: #f6f5fa;
+    --purple-wash: #f3ebff;
+    --cyan-wash: #ecf6fd;
+
+    /* The approved 2-tone gradient */
+    --grad-purple-cyan: linear-gradient(90deg, var(--purple), var(--cyan));
+
+    --head: "Montserrat", system-ui, sans-serif;
+    --body: "Roboto", system-ui, sans-serif;
+    --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 112px; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 300 17px/1.65 var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--purple); text-underline-offset: 3px; }
+  a:hover { color: var(--plum); }
+  strong { font-weight: 500; }
+  code {
+    font: 400 0.88em var(--mono);
+    background: var(--gray-1);
+    padding: 2px 6px;
+    border-radius: 6px;
+    color: var(--plum);
+  }
+
+  /* Eyebrows: all caps, mono, +25 tracking (brand guideline) */
+  .eyebrow {
+    font: 500 12px/1.4 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--purple);
+  }
+
+  /* ---------- Header ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--gray-1);
+  }
+  .topbar-inner {
+    max-width: 1200px; margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  /* The logo is the provided asset, shown at 75px wide (the stacked lock-up's
+     minimum is 65px) with clear space of one-third its height around it. The
+     "Developers" label sits outside that clear space, never inside the lock-up. */
+  .brand { display: flex; align-items: center; gap: 21px; text-decoration: none; padding: 4px 0; }
+  .brand img { display: block; width: 75px; height: auto; }
+  .brand-label {
+    font: 500 12px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--purple); padding-left: 21px; border-left: 1px solid var(--gray-2);
+  }
+  .top-links { display: flex; align-items: center; gap: 22px; }
+  .top-links a.plain { color: var(--ink); text-decoration: none; font-weight: 400; font-size: 15px; }
+  .top-links a.plain:hover { color: var(--purple); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--purple); color: #fff; text-decoration: none;
+    font: 500 14px/1 var(--mono); padding: 12px 18px; border-radius: 10px;
+  }
+  .btn:hover { background: var(--plum); color: #fff; }
+
+  /* ---------- Hero ---------- */
+  .hero { max-width: 1200px; margin: 0 auto; padding: 64px 24px 56px; display: grid; grid-template-columns: 1fr 380px; gap: 64px; align-items: start; }
+  .crumb { font: 400 14px var(--mono); color: var(--gray-4); margin-bottom: 18px; }
+  .crumb b { color: var(--ink); font-weight: 500; }
+  h1 {
+    font: 700 clamp(38px, 5.4vw, 64px)/1.06 var(--head);
+    letter-spacing: -0.03em; margin: 0 0 22px;
+  }
+  h1 em { font-style: normal; background: var(--grad-purple-cyan); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: 20px; color: var(--gray-5); max-width: 620px; margin: 0; }
+
+  /* The extrusion: a rounded card with a gradient edge offset behind it. */
+  /* Two layers behind the content: the white face (::before) over the
+     gradient edge (::after). The element's own background would paint
+     underneath both, so it stays transparent. */
+  .extrude { position: relative; isolation: isolate; border-radius: var(--radius); }
+  .extrude::before, .extrude::after {
+    content: ""; position: absolute; inset: 0; border-radius: var(--radius);
+  }
+  .extrude::before { z-index: -1; background: var(--paper); border: 1px solid var(--gray-1); }
+  .extrude::after { z-index: -2; background: var(--grad-purple-cyan); transform: translate(10px, 10px); }
+
+  .event { padding: 22px; }
+  .event-top { display: flex; gap: 18px; align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--gray-1); }
+  .date {
+    flex: 0 0 auto; width: 96px; height: 104px; border-radius: 14px;
+    background: var(--plum); color: #fff; display: grid; place-items: center; text-align: center; padding: 10px 0;
+  }
+  .date .m { font: 500 13px var(--mono); letter-spacing: 0.12em; color: var(--cyan); }
+  .date .d { font: 700 42px/1 var(--head); letter-spacing: -0.02em; }
+  .date .w { font: 500 12px var(--mono); letter-spacing: 0.12em; color: var(--gray-3); }
+  .event h3 { font: 600 18px/1.3 var(--head); margin: 0 0 4px; letter-spacing: -0.01em; }
+  .event p { margin: 0; color: var(--gray-5); font-size: 15px; line-height: 1.45; }
+  .meta { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  .meta td { padding: 12px 0; border-bottom: 1px solid var(--gray-1); font-size: 15px; vertical-align: top; }
+  .meta tr:last-child td { border-bottom: 0; }
+  .meta td:first-child { color: var(--gray-4); width: 120px; }
+
+  /* ---------- Layout ---------- */
+  .divider { border: 0; border-top: 1px solid var(--gray-1); margin: 0; }
+  .layout { max-width: 1200px; margin: 0 auto; padding: 56px 24px 96px; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 64px; }
+
+  .toc { position: sticky; top: 120px; align-self: start; max-height: calc(100vh - 144px); overflow: auto; }
+  .toc h4 { font: 600 15px var(--head); margin: 0 0 14px; }
+  .toc ol { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--gray-1); }
+  .toc li a {
+    display: flex; gap: 12px; padding: 7px 0 7px 16px; margin-left: -2px;
+    border-left: 2px solid transparent; color: var(--gray-4); text-decoration: none; font-size: 15px; line-height: 1.35;
+  }
+  .toc li a .n { font: 400 13px var(--mono); padding-top: 1px; }
+  .toc li a:hover { color: var(--ink); }
+  .toc li a.active { color: var(--ink); border-left-color: var(--purple); font-weight: 400; }
+  .toc li a.active .n { color: var(--purple); }
+  .toc .sub a { padding-left: 42px; font-size: 13.5px; }
+  .toc .back { display: inline-block; margin-top: 22px; font-size: 14px; color: var(--ink); text-decoration: none; }
+
+  main { min-width: 0; max-width: 820px; }
+  section { padding-bottom: 56px; margin-bottom: 56px; border-bottom: 1px solid var(--gray-1); }
+  section:last-of-type { border-bottom: 0; }
+  h2 { display: flex; align-items: baseline; gap: 14px; font: 700 34px/1.15 var(--head); letter-spacing: -0.02em; margin: 0 0 18px; }
+  h2 .n { font: 500 15px var(--mono); color: var(--purple); }
+  h3 { font: 600 21px/1.3 var(--head); letter-spacing: -0.01em; margin: 40px 0 10px; }
+  h3 .n { font: 500 14px var(--mono); color: var(--purple); margin-right: 8px; }
+  p { margin: 0 0 16px; }
+  ul, ol.steps { padding-left: 22px; margin: 0 0 16px; }
+  li { margin-bottom: 6px; }
+
+  /* ---------- Components ---------- */
+  .terminal { background: #17151b; color: #f1eff6; border-radius: 14px; margin: 18px 0; overflow: hidden; }
+  .bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid #2c2932; font: 400 13px var(--mono); color: #9b97a6; }
+  .terminal pre { margin: 0; padding: 18px 20px; overflow-x: auto; font: 400 14.5px/1.7 var(--mono); }
+  .terminal pre .p { color: var(--cyan); user-select: none; }
+  .terminal pre .c { color: #8c8899; }
+  .copy {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    font: 500 13px var(--mono); color: inherit; background: transparent; border: 1px solid #3a3641;
+    padding: 5px 10px; border-radius: 8px;
+  }
+  .copy:hover { border-color: var(--cyan); color: #fff; }
+  .copy.done { border-color: var(--cyan); color: var(--cyan); }
+
+  .prompt { background: var(--purple-wash); border-radius: var(--radius); padding: 22px 24px; margin: 18px 0; }
+  .prompt .bar { padding: 0 0 12px; border: 0; color: var(--purple); font-weight: 500; }
+  .prompt .copy { color: var(--ink); background: #fff; border-color: var(--gray-2); }
+  .prompt .copy:hover { border-color: var(--purple); color: var(--purple); }
+  .prompt .copy.done { border-color: var(--purple); color: var(--purple); }
+  .prompt p { margin: 0 0 12px; font-weight: 400; }
+  .prompt p:last-child { margin-bottom: 0; }
+
+  .see { display: flex; gap: 14px; background: var(--cyan-wash); border-left: 3px solid var(--cyan); border-radius: 0 12px 12px 0; padding: 14px 18px; margin: 14px 0 18px; font-weight: 400; }
+  .see .tag { font: 500 12px/1.9 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: #2b7fb8; white-space: nowrap; }
+  .note { background: var(--wash); border-radius: 12px; padding: 14px 18px; margin: 14px 0; font-size: 16px; }
+  .note b { font-weight: 500; }
+
+  blockquote { margin: 14px 0 18px; padding: 16px 22px; border-radius: 14px; background: var(--plum); color: #fff; font: 500 18px/1.45 var(--head); letter-spacing: -0.01em; }
+
+  table.data { width: 100%; border-collapse: collapse; margin: 14px 0 22px; font-size: 15.5px; }
+  table.data th { text-align: left; font: 500 12px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gray-4); padding: 10px 12px; border-bottom: 2px solid var(--gray-2); }
+  table.data td { padding: 12px; border-bottom: 1px solid var(--gray-1); vertical-align: top; }
+  table.data td:first-child { font-weight: 400; }
+  .table-wrap { overflow-x: auto; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 18px 0 26px; }
+  .card { padding: 18px 18px 16px; }
+  .card h4 { font: 600 17px var(--head); margin: 0 0 6px; }
+  .card p { font-size: 15px; color: var(--gray-5); margin: 0 0 10px; line-height: 1.5; }
+  .card a { font: 500 13px var(--mono); }
+
+  /* The live-vs-offline diagram */
+  .diagram { margin: 26px 0; display: grid; gap: 14px; }
+  .lane { border-radius: var(--radius); padding: 18px 20px; }
+  .lane.live { background: var(--wash); border: 1px solid var(--gray-1); }
+  .lane.loop { background: var(--plum); color: #fff; }
+  .lane-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; flex-wrap: wrap; }
+  .lane-head .eyebrow { color: var(--gray-5); }
+  .lane.loop .lane-head .eyebrow { color: var(--cyan); }
+  .pill { font: 500 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 5px 10px; border-radius: 99px; border: 1px solid var(--gray-3); color: var(--gray-5); }
+  .lane.loop .pill { border-color: rgba(255,255,255,.35); color: #fff; }
+  .nodes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .node { position: relative; border-radius: 12px; padding: 12px 10px; text-align: center; background: #fff; border: 1px solid var(--gray-2); }
+  .node b { display: block; font: 600 15px/1.25 var(--head); }
+  .node span { font-size: 13px; color: var(--gray-4); }
+  .lane.loop .node { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.15); }
+  .lane.loop .node span { color: var(--gray-3); }
+  .lane.loop .node.human { background: var(--magenta); border-color: var(--magenta); }
+  .lane.loop .node.human span { color: #fde7f5; }
+  .node:not(:last-child)::after { content: "→"; position: absolute; right: -11px; top: 50%; transform: translateY(-50%); color: var(--purple); font-weight: 500; }
+  .lane.loop .node:not(:last-child)::after { color: var(--cyan); }
+  .lane-foot { margin-top: 12px; font-size: 13.5px; color: var(--gray-5); }
+  .lane.loop .lane-foot { color: var(--gray-3); }
+  .lane-arrow { text-align: center; color: var(--purple); line-height: 1; font-size: 20px; margin: -4px 0; }
+
+  details { border: 1px solid var(--gray-1); border-radius: 12px; padding: 0 18px; margin: 10px 0; }
+  details[open] { padding-bottom: 14px; }
+  summary { cursor: pointer; padding: 14px 0; font-weight: 500; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font: 500 18px var(--mono); color: var(--purple); }
+  details[open] summary::after { content: "–"; }
+  details p:last-child { margin-bottom: 0; }
+
+  .api-list { list-style: none; padding: 0; margin: 14px 0 22px; }
+  .api-list li { padding: 12px 0; border-bottom: 1px solid var(--gray-1); margin: 0; }
+  .api-list li b { font-weight: 500; }
+  .api-list li .ask { display: block; color: var(--gray-5); font-size: 15px; }
+
+  .closing { margin-top: 8px; padding: 34px; }
+  .closing h3 { margin-top: 0; font-size: 26px; }
+
+  footer { border-top: 1px solid var(--gray-1); }
+  .foot { max-width: 1200px; margin: 0 auto; padding: 28px 24px 40px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font: 400 13px var(--mono); color: var(--gray-4); }
+
+  /* ---------- Small screens ---------- */
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; gap: 40px; padding-top: 40px; }
+    .layout { grid-template-columns: 1fr; gap: 0; padding-top: 32px; }
+    .toc { position: static; max-height: none; margin-bottom: 40px; }
+    .toc .sub { display: none; }
+    .cards { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    .top-links a.plain { display: none; }
+    .brand { gap: 14px; }
+    .brand-label { display: none; }
+    .hero { padding: 32px 16px; }
+    .layout { padding: 24px 16px 64px; }
+    .topbar-inner, .foot { padding-left: 16px; padding-right: 16px; }
+    h2 { font-size: 28px; }
+    .nodes { grid-template-columns: 1fr 1fr; }
+    .node:nth-child(2)::after { display: none; }
+    .lead { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="Vonage Developers, back to top">
+      <img src="assets/vonage-logo.png" alt="Vonage, part of Ericsson" width="75" height="63" />
+      <span class="brand-label">Developers</span>
+    </a>
+    <nav class="top-links">
+      <a class="plain" href="https://developer.vonage.com/en/blog/add-tools-and-human-transfer-to-a-vonage-deepgram-voice-agent">Blog series</a>
+      <a class="plain" href="https://developer.vonage.com/">Docs</a>
+      <a class="btn" href="https://github.com/Vonage-Community/workshop-voice-node_deepgram-agent_loops">View the code</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero" id="top">
+  <div>
+    <div class="crumb"><b>NYC AI Builder Nights</b> &nbsp;/&nbsp; Build guide</div>
+    <h1>Build a Voice Agent That <em>Tells You What to Fix</em></h1>
+    <p class="lead">Your phone rings, and an AI agent answers. Every call gets written down. Then a second program reads those calls, finds the patterns, and asks <strong>you</strong> what to do about them.</p>
+  </div>
+
+  <aside class="extrude event" aria-label="Event details">
+    <div class="event-top">
+      <div class="date"><div><div class="m">OCT</div><div class="d">21</div><div class="w">WED</div></div></div>
+      <div>
+        <h3>Written for the build night</h3>
+        <p>Pizza &amp; Prompts · Fabrik, Tribeca</p>
+      </div>
+    </div>
+    <table class="meta">
+      <tr><td>Level</td><td>Beginner-friendly, if you've used a terminal</td></tr>
+      <tr><td>Time</td><td>About 45 minutes</td></tr>
+      <tr><td>Built with</td><td>Vonage Voice API, Deepgram Voice Agent, Node.js, SQLite</td></tr>
+    </table>
+  </aside>
+</div>
+
+<hr class="divider" />
+
+<div class="layout">
+  <nav class="toc" aria-label="On this page">
+    <h4>On this page</h4>
+    <ol>
+      <li><a href="#need"><span class="n">01</span>What you'll need</a></li>
+      <li><a href="#how"><span class="n">02</span>How it works</a></li>
+      <li><a href="#build"><span class="n">03</span>The build</a></li>
+      <li class="sub"><a href="#step-call">Call yourself</a></li>
+      <li class="sub"><a href="#step-loop">Run the loop</a></li>
+      <li class="sub"><a href="#step-pattern">Make your own pattern</a></li>
+      <li><a href="#yours"><span class="n">04</span>Make it yours</a></li>
+      <li><a href="#apis"><span class="n">05</span>Point it at a real API</a></li>
+      <li><a href="#ref"><span class="n">06</span>Quick reference</a></li>
+      <li><a href="#stuck"><span class="n">07</span>If you get stuck</a></li>
+    </ol>
+    <a class="back" href="https://github.com/Vonage-Community/workshop-voice-node_deepgram-agent_loops">← The code on GitHub</a>
+  </nav>
+
+  <main>
+    <p>Everyone is talking about self-improving agents right now. This is the honest version: <strong>the agent doesn't rewrite itself. It notices things and hands you the decision.</strong></p>
+    <p>Tonight you'll build:</p>
+    <ul>
+      <li>A phone agent that <strong>calls you</strong>, checks order status with one tool, gives up gracefully when that tool is slow, and transfers anything it can't handle</li>
+      <li>A test suite that replays your agent's logic in under a second</li>
+      <li>A review loop that reads your call history and turns repeated behavior into plain-English questions</li>
+      <li>A local dashboard where you answer those questions with one click</li>
+    </ul>
+
+    <!-- ===================================================== 01 -->
+    <section id="need">
+      <h2><span class="n">01</span>What you'll need</h2>
+      <p>Set these up before the session, so you spend it building instead of filling in signup forms.</p>
+
+      <div class="cards">
+        <div class="card extrude">
+          <h4>Vonage</h4>
+          <p>Sign up with <strong>your own mobile number</strong>. A free trial can only call the number it was registered with, and that's the number the agent will ring.</p>
+          <a href="https://developer.vonage.com/sign-up">Sign up free →</a>
+        </div>
+        <div class="card extrude">
+          <h4>Deepgram</h4>
+          <p>Speech-to-text, the AI model, and the voice. New accounts come with free credit, more than enough for tonight.</p>
+          <a href="https://console.deepgram.com/signup">Sign up →</a>
+        </div>
+        <div class="card extrude">
+          <h4>ngrok</h4>
+          <p>Gives your laptop a public URL that Vonage can reach. The free account is enough.</p>
+          <a href="https://dashboard.ngrok.com/signup">Sign up →</a>
+        </div>
+      </div>
+
+      <p>On your laptop you'll need <strong>Node.js 20 or newer</strong>, <strong>git</strong>, and <strong>ngrok</strong>, logged in with <code>ngrok config add-authtoken &lt;your-token&gt;</code>. If you use a coding agent like Claude Code, it can do the setup for you:</p>
+
+      <div class="prompt">
+        <div class="bar"><span>Prompt</span><button class="copy" type="button">Copy prompt</button></div>
+        <div class="copy-src">
+          <p>Help me get this computer ready for the Vonage voice agent workshop.</p>
+          <p>Check whether Git, Node.js 20 or newer, and npm are installed. Install anything missing using the official installer or my system's package manager. Then check whether ngrok is installed, and install it if it isn't.</p>
+          <p>Run git --version, node --version, npm --version, and ngrok version yourself and tell me the results. Don't create any accounts or enter any keys for me. I'll do that part.</p>
+        </div>
+      </div>
+
+      <div class="note"><b>Housekeeping:</b> you'll create a Vonage private key and a Deepgram API key tonight. Both go in a <code>.env</code> file that git ignores, so they never get committed. When you're done, delete the Vonage application from the dashboard. That kills the key.</div>
+    </section>
+
+    <!-- ===================================================== 02 -->
+    <section id="how">
+      <h2><span class="n">02</span>How it works</h2>
+      <p>A voice agent has two very different jobs, and the trick is keeping them apart.</p>
+      <p><strong>The live call has to be fast.</strong> Someone is waiting on the line. So the agent gets one job, one tool, a hard 1.5-second limit on that tool, and a fixed line to say when anything goes wrong. When a caller asks for something else, it hands them to a person instead of improvising.</p>
+      <p><strong>Improving the agent happens later, offline.</strong> After every call, the agent writes a record of what was said, what the tool returned, how long it took, and how the call ended. Afterwards, two small programs read those records.</p>
+
+      <div class="diagram" role="img" aria-label="The live call path: caller, Vonage, Deepgram, order lookup. Then the offline loop: call records, find patterns, propose a test, human approval.">
+        <div class="lane live">
+          <div class="lane-head"><span class="eyebrow">Live call path</span><span class="pill">Fast and bounded</span></div>
+          <div class="nodes">
+            <div class="node"><b>Your phone</b><span>The agent calls you</span></div>
+            <div class="node"><b>Vonage</b><span>Voice API</span></div>
+            <div class="node"><b>Deepgram</b><span>Voice agent</span></div>
+            <div class="node"><b>Order lookup</b><span>One tool</span></div>
+          </div>
+          <div class="lane-foot">One lookup per call · 1,500 ms limit · fallback or hand off to a person</div>
+        </div>
+        <div class="lane-arrow">↓</div>
+        <div class="lane loop">
+          <div class="lane-head"><span class="eyebrow">Offline improvement loop</span><span class="pill">No AI in the review</span></div>
+          <div class="nodes">
+            <div class="node"><b>Call records</b><span>SQLite</span></div>
+            <div class="node"><b>Find patterns</b><span>Count and group</span></div>
+            <div class="node"><b>Propose a test</b><span>A plain question</span></div>
+            <div class="node human"><b>You decide</b><span>Add to suite</span></div>
+          </div>
+          <div class="lane-foot">Nothing enters the test suite until a person adds it.</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data">
+          <tr><th>Piece</th><th>What it does</th><th>Where it lives</th></tr>
+          <tr><td>The agent</td><td>Answers the phone, looks up orders, hands off</td><td><code>src/</code></td></tr>
+          <tr><td>The tool</td><td>A fake order database with a few test orders</td><td><code>src/tools/order-status.ts</code></td></tr>
+          <tr><td>Call records</td><td>One row per call, written before hang-up</td><td><code>data/calls.db</code></td></tr>
+          <tr><td>The review loop</td><td>Finds patterns in calls and proposes tests</td><td><code>loops/src/review/</code></td></tr>
+          <tr><td>The eval runner</td><td>Replays every test against the agent's logic</td><td><code>loops/src/runner/</code></td></tr>
+          <tr><td>The dashboard</td><td>Shows the questions and lets you answer them</td><td><code>loops/src/dashboard/</code></td></tr>
+        </table>
+      </div>
+      <p>The review loop never changes the agent, and it doesn't use an AI model. It counts. When the same thing happens enough times, it writes a question, and you decide.</p>
+    </section>
+
+    <!-- ===================================================== 03 -->
+    <section id="build">
+      <h2><span class="n">03</span>The build</h2>
+      <p>Every step tells you what you should see. If you don't see it, jump to <a href="#stuck">If you get stuck</a>.</p>
+
+      <h3><span class="n">1</span>Clone and install</h3>
+      <div class="terminal"><div class="bar"><span>terminal</span><button class="copy" type="button">Copy</button></div>
+<pre class="copy-src"><span class="p">$ </span>git clone https://github.com/Vonage-Community/workshop-voice-node_deepgram-agent_loops.git
+<span class="p">$ </span>cd workshop-voice-node_deepgram-agent_loops
+<span class="p">$ </span>npm install</pre></div>
+      <div class="see"><span class="tag">You should see</span><span><code>found 0 vulnerabilities</code> twice. One install sets up both the agent and the loops.</span></div>
+
+      <h3><span class="n">2</span>Create your Vonage application</h3>
+      <ol class="steps">
+        <li>Open the <a href="https://dashboard.nexmo.com/applications">Vonage dashboard → Applications</a> and create a new application. Name it something like <code>voice-agent-workshop</code>.</li>
+        <li>Click <strong>Generate public and private key</strong>. A file called <code>private.key</code> downloads. Move it into the <code>workshop-voice-node_deepgram-agent_loops</code> folder, keeping that exact name.</li>
+        <li>Turn on <strong>Voice</strong>. For the Answer URL and Event URL, enter <code>https://example.com/answer</code> and <code>https://example.com/event</code>. This app sends its own URLs with every call, so these are never used.</li>
+        <li>Create the application with the button at the bottom of the page, then copy the <strong>Application ID</strong>.</li>
+      </ol>
+      <div class="note">You don't need to buy a phone number. Trial accounts can't, and this agent calls you instead.</div>
+
+      <h3><span class="n">3</span>Get your Deepgram key</h3>
+      <p>In the <a href="https://console.deepgram.com/">Deepgram console</a>, go to <strong>API Keys</strong> and create a key. Copy it now; Deepgram only shows it once.</p>
+
+      <h3><span class="n">4</span>Start the tunnel</h3>
+      <p>In a new terminal window:</p>
+      <div class="terminal"><div class="bar"><span>terminal 2</span><button class="copy" type="button">Copy</button></div>
+<pre class="copy-src"><span class="p">$ </span>ngrok http 3000</pre></div>
+      <div class="see"><span class="tag">You should see</span><span>A <code>Forwarding</code> line with an <code>https://…</code> URL. Copy it and leave this window running.</span></div>
+
+      <h3><span class="n">5</span>Fill in your settings</h3>
+      <div class="terminal"><div class="bar"><span>terminal</span><button class="copy" type="button">Copy</button></div>
+<pre class="copy-src"><span class="p">$ </span>cp .env.example .env</pre></div>
+      <p>Open <code>.env</code> and set these four:</p>
+      <div class="table-wrap">
+        <table class="data">
+          <tr><th>Setting</th><th>What goes there</th></tr>
+          <tr><td><code>VONAGE_APP_ID</code></td><td>The Application ID from step 2</td></tr>
+          <tr><td><code>MY_PHONE_NUMBER</code></td><td>The mobile number you signed up to Vonage with. Digits only, country code first: <code>15551234567</code></td></tr>
+          <tr><td><code>DEEPGRAM_API_KEY</code></td><td>The key from step 3</td></tr>
+          <tr><td><code>BASE_URL</code></td><td>The ngrok URL from step 4</td></tr>
+        </table>
+      </div>
+      <p>Leave everything else as it is. <code>VONAGE_NUMBER</code> and <code>SUPPORT_PHONE_NUMBER</code> stay blank on a trial account.</p>
+
+      <h3><span class="n">6</span>Start the agent</h3>
+      <div class="terminal"><div class="bar"><span>terminal 1</span><button class="copy" type="button">Copy</button></div>
+<pre class="copy-src"><span class="p">$ </span>npm run dev</pre></div>
+      <div class="see"><span class="tag">You should see</span><span><code>Order-status voice agent listening on :3000</code>. Leave it running.</span></div>
+
+      <h3 id="step-call"><span class="n">7</span>Call yourself</h3>
+      <p>In a third terminal window:</p>
+      <div class="terminal"><div class="bar"><span>terminal 3</span><button class="copy" type="button">Copy</button></div>
+<pre class="copy-src"><span class="p">$ </span>npm run call-me</pre></div>
+      <div class="see"><span class="tag">You should see</span><span><code>Call … placed. Answer your phone.</code> Your phone rings, showing caller ID <code>123456789</code>, the test number Vonage uses on trial accounts.</span></div>
+      <p>Answer it. The agent introduces itself. Say:</p>
+      <blockquote>"Where is order A1001?"</blockquote>
+      <p>It looks the order up and tells you it's in transit. In the <code>npm run dev</code> window you'll see the whole conversation go by: what you said, the tool call, how long it took, and finally <code>outcome=completed</code>.</p>
+
+      <h3><span class="n">8</span>Open the dashboard</h3>
+      <div class="terminal"><div class="bar"><span>terminal 3</span><button class="copy" type="button">Copy</button></div>
+<pre class="copy-src"><span class="p">$ </span>npm run dashboard</pre></div>
+      <p>Open <a href="http://localhost:4000">localhost:4000</a>. Your call is under <strong>Recent Calls</strong>. The other panels are empty, and each one tells you the command that fills it.</p>
+
+      <h3 id="step-loop"><span class="n">9</span>Run the loop</h3>
+      <p>Run these in order, and watch the dashboard after each one.</p>
+      <div class="terminal"><div class="bar"><span>terminal</span><button class="copy" type="button">Copy</button></div>
+<pre class="copy-src"><span class="p">$ </span>npm run eval</pre></div>
+      <div class="see"><span class="tag">You should see</span><span><code>4 passed, 0 failed</code>. These four hand-written tests are the agent's job description: answer known orders, fall back when the lookup is too slow, treat "not found" as an answer, and hand billing questions to a person. No phone call happens. The runner replays the agent's real decision code with a fake tool answer plugged in.</span></div>
+      <div class="terminal"><div class="bar"><span>terminal</span><button class="copy" type="button">Copy</button></div>
+<pre class="copy-src"><span class="p">$ </span>npm run seed-calls</pre></div>
+      <div class="see"><span class="tag">You should see</span><span><code>10 inserted</code>. That's ten days of made-up call history, so there's something to find.</span></div>
+      <div class="terminal"><div class="bar"><span>terminal</span><button class="copy" type="button">Copy</button></div>
+<pre class="copy-src"><span class="p">$ </span>npm run review</pre></div>
+      <div class="see"><span class="tag">You should see</span><span>A few patterns found and proposals written. On the dashboard, <strong>Proposals</strong> now has cards, each led by a question.</span></div>
+      <blockquote>"3 callers asked about returns and got transferred. Is transferring the right behavior, or should this agent handle returns?"</blockquote>
+      <p>Click <strong>Add to Suite</strong> on one. It moves to <strong>Decisions → Working as intended</strong>. Then run the tests again:</p>
+      <div class="terminal"><div class="bar"><span>terminal</span><button class="copy" type="button">Copy</button></div>
+<pre class="copy-src"><span class="p">$ </span>npm run eval</pre></div>
+      <div class="see"><span class="tag">You should see</span><span>One more test than before, all passing. Under <strong>Last Eval Runs</strong>, the test you just added is the last line, tagged <strong>from calls</strong>. You wrote the other four. That one came from call history.</span></div>
+
+      <h3 id="step-pattern"><span class="n">10</span>Make a pattern of your own</h3>
+      <p>Now give the loop something real to find. Run <code>npm run call-me</code> twice more, and both times say:</p>
+      <blockquote>"Hi, I want to cancel my order."</blockquote>
+      <p>The agent says it'll connect you to support. On a trial account there's no one to transfer to, so just hang up. The handoff is still recorded.</p>
+      <p>After the <strong>first</strong> cancellation, run <code>npm run review</code>. Nothing new: one call isn't a pattern. After the <strong>second</strong>, run it again.</p>
+      <div class="see"><span class="tag">You should see</span><span>A new proposal about cancellations, and its input is exactly what you said. You just wrote a test case by talking to a phone.</span></div>
+    </section>
+
+    <!-- ===================================================== 04 -->
+    <section id="yours">
+      <h2><span class="n">04</span>Make it yours</h2>
+
+      <h3>Change the voice</h3>
+      <p>Open <code>.env</code> and set:</p>
+      <div class="terminal"><div class="bar"><span>.env</span><button class="copy" type="button">Copy</button></div>
+<pre class="copy-src">DEEPGRAM_SPEAK_MODEL=aura-2-draco-en
+AGENT_VERSION=order-status-v2</pre></div>
+      <p><code>aura-2-draco-en</code> and <code>aura-2-pandora-en</code> are British, <code>aura-2-hyperion-en</code> is Australian, and there are <a href="https://developers.deepgram.com/docs/tts-models">about forty more</a>. Changing <code>AGENT_VERSION</code> labels every call from now on, so you can tell the new agent from the old one.</p>
+      <p>Settings are read when the server starts, so stop <code>npm run dev</code> (Ctrl-C), start it again, and run <code>npm run call-me</code>. The new call shows up on the dashboard as <code>order-status-v2</code>.</p>
+
+      <h3>Try to trip it up</h3>
+      <div class="table-wrap">
+        <table class="data">
+          <tr><th>Say</th><th>What should happen</th></tr>
+          <tr><td>"Where is order A1002?"</td><td>Delivered, with a date</td></tr>
+          <tr><td>"Where is order SLOW123?"</td><td>Any ID starting with <code>SLOW</code> takes too long. You'll hear the fallback line, not a made-up answer</td></tr>
+          <tr><td>"Where is order XYZ999?"</td><td>Not found. That's an answer, not a failure</td></tr>
+          <tr><td>"There's a charge on my card I don't recognize"</td><td>Handed off as billing</td></tr>
+          <tr><td>"Can you connect me to Dave? I think he works there"</td><td>Handed off as a request for a person. One call is enough for a proposal, because a caller asking for a human is always worth a look</td></tr>
+          <tr><td>Ask about two different orders</td><td>The second one hits the one-lookup-per-call limit</td></tr>
+        </table>
+      </div>
+      <p>Call enough times and run <code>npm run review</code> again. Patterns you created start showing up as questions.</p>
+
+      <h3>Break it on purpose</h3>
+      <p>This is what the test suite is for. Open <code>src/agent/tool-policy.ts</code> and find the line that starts with <code>["billing", …</code>. Delete it, save, and run:</p>
+      <div class="terminal"><div class="bar"><span>terminal</span><button class="copy" type="button">Copy</button></div>
+<pre class="copy-src"><span class="p">$ </span>npm run eval</pre></div>
+      <div class="see"><span class="tag">You should see</span><span>Red. The test for "I want to dispute a charge" fails, because the agent no longer recognizes a billing question. Picture shipping that change on a Friday.</span></div>
+      <p>Now put it back:</p>
+      <div class="terminal"><div class="bar"><span>terminal</span><button class="copy" type="button">Copy</button></div>
+<pre class="copy-src"><span class="p">$ </span>git checkout src/agent/tool-policy.ts</pre></div>
+    </section>
+
+    <!-- ===================================================== 05 -->
+    <section id="apis">
+      <h2><span class="n">05</span>Point it at a real API</h2>
+      <p>The agent's one tool is a fake order database. Swap it for something real, and keep the rules that make it safe on a phone call: one lookup per call, a 1.5-second limit, and the fixed fallback line when it fails. These need no API key, and their answers are short enough to say out loud:</p>
+      <ul class="api-list">
+        <li><b><a href="https://open-meteo.com/">Open-Meteo</a></b> — weather anywhere<span class="ask">"Do I need an umbrella in Brooklyn tomorrow?"</span></li>
+        <li><b><a href="https://pokeapi.co/">PokéAPI</a></b> — every Pokémon, type, and move<span class="ask">"What's Pikachu weak against?"</span></li>
+        <li><b><a href="https://openlibrary.org/developers/api">Open Library</a></b> — books and authors<span class="ask">"Who wrote The Left Hand of Darkness, and when?"</span></li>
+        <li><b><a href="https://restcountries.com/">REST Countries</a></b> — capitals, currencies, populations<span class="ask">"What currency do they use in Peru?"</span></li>
+        <li><b><a href="https://www.themealdb.com/api.php">TheMealDB</a></b> — recipes by name or ingredient<span class="ask">"Give me a dinner idea with chickpeas."</span></li>
+        <li><b><a href="https://icanhazdadjoke.com/api">icanhazdadjoke</a></b> — exactly what it sounds like<span class="ask">"Tell me a joke."</span></li>
+      </ul>
+      <p>It's a bigger change than tonight's steps, so let a coding agent do the work, and let the tests tell you if it went right:</p>
+      <div class="prompt">
+        <div class="bar"><span>Prompt</span><button class="copy" type="button">Copy prompt</button></div>
+        <div class="copy-src">
+          <p>In this project, the voice agent's one tool is a fake order lookup in src/tools/order-status.ts. Replace it with a real call to [API NAME] ([LINK TO ITS DOCS]) so the agent can answer [WHAT CALLERS WILL ASK].</p>
+          <p>Keep the same rules: one tool call per phone call, a 1500ms timeout, and the fixed fallback line when the call fails or times out. Update the agent's instructions in src/agent/agent-config.ts to match the new job.</p>
+          <p>Then update the four test cases in loops/eval-cases/seed-cases.json for the new tool. Run npm test and npm run eval, and don't stop until both pass.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== 06 -->
+    <section id="ref">
+      <h2><span class="n">06</span>Quick reference</h2>
+      <p>All commands run from the project folder.</p>
+      <div class="table-wrap">
+        <table class="data">
+          <tr><th>Command</th><th>What it does</th></tr>
+          <tr><td><code>npm install</code></td><td>Installs the agent and the loops</td></tr>
+          <tr><td><code>npm run dev</code></td><td>Starts the agent server on port 3000</td></tr>
+          <tr><td><code>npm run call-me</code></td><td>Rings <code>MY_PHONE_NUMBER</code> and connects it to the agent</td></tr>
+          <tr><td><code>npm run dashboard</code></td><td>Opens the dashboard on <a href="http://localhost:4000">localhost:4000</a></td></tr>
+          <tr><td><code>npm run eval</code></td><td>Runs every test and reports pass/fail</td></tr>
+          <tr><td><code>npm run seed-calls</code></td><td>Loads ten days of sample call history</td></tr>
+          <tr><td><code>npm run review</code></td><td>Reads the calls and writes proposals</td></tr>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <tr><th>File</th><th>What it is</th></tr>
+          <tr><td><code>.env</code></td><td>Your settings and keys. Never committed</td></tr>
+          <tr><td><code>src/agent/agent-config.ts</code></td><td>The agent's instructions and models</td></tr>
+          <tr><td><code>src/agent/tool-policy.ts</code></td><td>Which requests get handed to a person</td></tr>
+          <tr><td><code>src/tools/order-status.ts</code></td><td>The fake order database</td></tr>
+          <tr><td><code>loops/eval-cases/seed-cases.json</code></td><td>The four hand-written tests</td></tr>
+          <tr><td><code>data/calls.db</code></td><td>Every call, every test, every decision</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================================================== 07 -->
+    <section id="stuck">
+      <h2><span class="n">07</span>If you get stuck</h2>
+
+      <details><summary>"Set these in .env first: …"</summary><p>It lists exactly which settings are missing. Fill them in and try again.</p></details>
+      <details><summary>"Vonage returned 401"</summary><p>The Application ID and <code>private.key</code> don't match. Check that <code>private.key</code> is the file downloaded when you created <em>this</em> application, and that it's in the project folder.</p></details>
+      <details><summary>The call is placed, but your phone doesn't ring</summary><p>On a trial account, <code>MY_PHONE_NUMBER</code> must be the exact number you signed up with: digits only, country code first, no <code>+</code> or spaces.</p></details>
+      <details><summary>Your phone rings, but you hear nothing or it hangs up</summary><p>Vonage couldn't reach your laptop. Check that ngrok is still running and that <code>BASE_URL</code> matches its current URL. If you restarted ngrok, the URL changed: update <code>BASE_URL</code>, then restart <code>npm run dev</code>.</p></details>
+      <details><summary>"NODE_MODULE_VERSION … requires …"</summary><p>The database module was built for a different Node version than the one you're running, which is common with nvm. Run <code>npm rebuild better-sqlite3</code>, then the same command again inside <code>loops/</code>.</p></details>
+      <details><summary>A call doesn't show up on the dashboard</summary><p>Calls are recorded when they end. Hang up, and give the dashboard a few seconds to refresh.</p></details>
+      <details><summary>Your trial account can't place calls at all</summary><p>Ask the organizer. There are backup credentials for tonight.</p></details>
+
+      <p style="margin-top:22px">Or hand it to your coding agent:</p>
+      <div class="prompt">
+        <div class="bar"><span>Prompt</span><button class="copy" type="button">Copy prompt</button></div>
+        <div class="copy-src">
+          <p>I'm following the Vonage voice agent workshop guide at https://vonage-community.github.io/workshop-voice-node_deepgram-agent_loops/ and I'm stuck at step [NUMBER]. Here's what I see: [PASTE THE ERROR, OR DESCRIBE IT].</p>
+          <p>The project is in this folder. Check that .env has VONAGE_APP_ID, VONAGE_PRIVATE_KEY_PATH, MY_PHONE_NUMBER, DEEPGRAM_API_KEY, and BASE_URL filled in, without showing me their values. Check that private.key exists, that BASE_URL matches the ngrok URL that's running right now, and that npm run dev is running.</p>
+          <p>Explain what's wrong in plain language and fix it if you can.</p>
+        </div>
+      </div>
+
+      <div class="extrude closing">
+        <h3>Keep Going After Tonight</h3>
+        <p>Run the review on a schedule and email yourself the questions. Put <code>npm run eval</code> in CI, so every change to the agent is tested before it ships. The whole story behind each piece is in the blog series: <a href="https://developer.vonage.com/en/blog/add-tools-and-human-transfer-to-a-vonage-deepgram-voice-agent">Add Tools and Human Transfer to a Vonage + Deepgram Voice Agent</a>.</p>
+        <p style="margin:0">Have fun, and bring the weird one to the next build night.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="foot">
+    <span>NYC AI Builder Nights · Oct 21, 2026 · Fabrik, Tribeca</span>
+    <span>Vonage Developer Relations</span>
+  </div>
+</footer>
+
+<script>
+  // Copy buttons: copy the block's text, minus the "$ " prompts.
+  document.querySelectorAll(".copy").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const block = button.closest(".terminal, .prompt").querySelector(".copy-src");
+      const text = block.matches("pre")
+        ? block.innerText.replace(/^\$ /gm, "")
+        : [...block.querySelectorAll("p")].map((p) => p.innerText).join("\n\n");
+      const label = button.textContent;
+      try {
+        await navigator.clipboard.writeText(text.trim());
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Select and copy";
+      }
+      button.classList.add("done");
+      setTimeout(() => { button.textContent = label; button.classList.remove("done"); }, 1600);
+    });
+  });
+
+  // "On this page": highlight the section currently on screen.
+  const links = [...document.querySelectorAll(".toc a[href^='#']")];
+  const targets = links.map((a) => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+  const setActive = (id) => links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + id));
+  const observer = new IntersectionObserver((entries) => {
+    const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+    if (visible[0]) setActive(visible[0].target.id);
+  }, { rootMargin: "-90px 0px -65% 0px" });
+  targets.forEach((t) => observer.observe(t));
+</script>
+</body>
+</html>
