@@ -264,7 +264,7 @@ Ideas for after tonight:
 - **Run the review on a schedule.** A weekly `npm run review` that emails you the questions turns this into part of how you work.
 - **Put `npm run eval` in CI.** It exits with an error when a test fails, so every change to the agent gets checked before it ships.
 
-The full story behind each piece is in the blog series: [Add Tools and Human Transfer to a Vonage + Deepgram Voice Agent](https://developer.vonage.com/en/blog/add-tools-and-human-transfer-to-a-vonage-deepgram-voice-agent).
+The full story behind each piece is in the tutorial: [Build Offline Agent Loops for a Vonage Voice Agent](https://developer.vonage.com/en/blog/build-offline-agent-loops-for-a-vonage-voice-agent).
 
 ---
 
