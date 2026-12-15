@@ -17,7 +17,7 @@
     "dashboard": "tsx src/dashboard/server.ts"
   },
   "dependencies": {
-    "better-sqlite3": "^11.8.1",
+    "better-sqlite3": "^13.0.0",
     "dotenv": "^16.4.7",
     "express": "^5.2.1"
   },
